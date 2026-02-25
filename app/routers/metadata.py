@@ -10,6 +10,7 @@ import logging
 
 import httpx
 from fastapi import APIRouter, BackgroundTasks, HTTPException, Query, status
+from fastapi.responses import JSONResponse
 
 from app.models.metadata import (
     AcknowledgementResponse,
@@ -92,8 +93,6 @@ async def get_metadata(
     # Cache miss — schedule non-blocking background collection
     background_tasks.add_task(metadata_service.background_fetch_and_store, url)
     logger.info("Cache miss for %s — background fetch scheduled.", url)
-
-    from fastapi.responses import JSONResponse
 
     return JSONResponse(
         status_code=status.HTTP_202_ACCEPTED,
