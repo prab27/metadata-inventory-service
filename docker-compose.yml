@@ -1,0 +1,46 @@
+version: "3.9"
+
+services:
+  # ---------------------------------------------------------------------------
+  # MongoDB
+  # ---------------------------------------------------------------------------
+  mongo:
+    image: mongo:7.0
+    container_name: metadata_mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_DATABASE: metadata_inventory
+    volumes:
+      - mongo_data:/data/db
+    ports:
+      - "27017:27017"          # Expose for local debugging; remove in prod
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # ---------------------------------------------------------------------------
+  # FastAPI application
+  # ---------------------------------------------------------------------------
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    container_name: metadata_api
+    restart: unless-stopped
+    env_file:
+      - .env.example          # override with .env in production
+    environment:
+      MONGO_URI: mongodb://mongo:27017
+    ports:
+      - "8000:8000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+volumes:
+  mongo_data:
+    driver: local
